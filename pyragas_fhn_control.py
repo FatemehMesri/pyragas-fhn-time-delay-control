@@ -119,6 +119,7 @@ def plot_comparative_analysis(
     t_controlled: np.ndarray,
     y_controlled: np.ndarray,
     K: float,
+    tau_delay: float,
     save_path: Optional[str] = None,
     phase_save_path: Optional[str] = None,
 ) -> None:
@@ -158,7 +159,7 @@ def plot_comparative_analysis(
     ax.plot(
         t_controlled_plot,
         v_controlled_plot,
-        label=f"Controlled ($K={K}$)",
+        label=fr"Controlled ($K={K:.2f}, \tau={tau_delay:.1f}$)",
         color="#000000",  # black: Excel orange series
         linewidth=1.8,
     )
@@ -185,7 +186,7 @@ def plot_comparative_analysis(
     ax.plot(
         v_controlled_phase,
         w_controlled_phase,
-        label=f"Controlled Trajectory ($K={K}$)",
+        label=fr"Controlled Trajectory ($K={K:.2f}, \tau={tau_delay:.1f}$)",
         color="#000000",  # black: Excel orange series
         linewidth=1.8,
     )
@@ -297,6 +298,7 @@ def main() -> None:
         time,
         y_controlled,
         K=args.gain,
+        tau_delay=args.delay,
         save_path=str(args.output_dir / "pyragas_time_series.png"),
         phase_save_path=str(args.output_dir / "pyragas_phase_space.png"),
     )
