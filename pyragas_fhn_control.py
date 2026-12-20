@@ -1,7 +1,11 @@
-import numpy as np
-import matplotlib.pyplot as plt
-from scipy.interpolate import interp1d
+import argparse
+from pathlib import Path
 from typing import Tuple, Optional, List
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from scipy.interpolate import interp1d
 
 
 class PyragasControlledFHN:
@@ -116,41 +120,189 @@ def plot_comparative_analysis(
     y_controlled: np.ndarray,
     K: float,
     save_path: Optional[str] = None,
+    phase_save_path: Optional[str] = None,
 ) -> None:
-    """Generates publication-quality comparative time series and phase portrait visualizations."""
-    plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
-    fig, axes = plt.subplots(1, 2, figsize=(14, 6), dpi=300)
+    """Save separate, simple time-series and phase-space charts."""
+    # The corresponding Excel charts use 0.8-unit spacing (every 40 rows at dt=0.02).
+    # Sampling here affects plotting only; the simulation arrays remain unchanged.
+    plot_slice = slice(None, None, 40)
 
-    axes[0].plot(t_uncontrolled, y_uncontrolled[:, 0], label="Uncontrolled ($K=0.0$)", color="crimson", alpha=0.85, linewidth=1.6)
-    axes[0].plot(t_controlled, y_controlled[:, 0], label=f"Controlled ($K={K}$)", color="dodgerblue", alpha=0.9, linewidth=1.6)
-    axes[0].set_title("Membrane Potential $v(t)$ Time Series", fontsize=13, fontweight="bold")
-    axes[0].set_xlabel("Time ($t$)", fontsize=11)
-    axes[0].set_ylabel("Membrane Potential ($v$)", fontsize=11)
-    axes[0].legend(frameon=True, facecolor="white", fontsize=10)
+    t_free_plot = t_uncontrolled[plot_slice]
+    v_free_plot = y_uncontrolled[plot_slice, 0]
+    t_controlled_plot = t_controlled[plot_slice]
+    v_controlled_plot = y_controlled[plot_slice, 0]
 
-    axes[1].plot(y_uncontrolled[:, 0], y_uncontrolled[:, 1], label="Uncontrolled Limit Cycle", color="crimson", alpha=0.75, linewidth=1.3)
-    axes[1].plot(y_controlled[:, 0], y_controlled[:, 1], label=f"Controlled Trajectory ($K={K}$)", color="dodgerblue", alpha=0.9, linewidth=1.3)
-    axes[1].set_title("Phase Space Trajectory Evolution $(v, w)$", fontsize=13, fontweight="bold")
-    axes[1].set_xlabel("Membrane Potential ($v$)", fontsize=11)
-    axes[1].set_ylabel("Recovery Variable ($w$)", fontsize=11)
-    axes[1].legend(frameon=True, facecolor="white", fontsize=10)
+    v_free_phase = y_uncontrolled[plot_slice, 0]
+    w_free_phase = y_uncontrolled[plot_slice, 1]
+    v_controlled_phase = y_controlled[plot_slice, 0]
+    w_controlled_phase = y_controlled[plot_slice, 1]
 
-    plt.tight_layout()
+    plt.style.use("default")
+
+    def apply_excel_axes_style(ax) -> None:
+        ax.set_facecolor("#FFFFFF")
+        ax.grid(True, color="#D9D9D9", linewidth=0.8)
+        ax.tick_params(colors="#404040")
+        for spine in ax.spines.values():
+            spine.set_color("#BFBFBF")
+
+    # Chart 1: membrane potential versus time.
+    fig, ax = plt.subplots(figsize=(8, 6), dpi=300)
+    ax.plot(
+        t_free_plot,
+        v_free_plot,
+        label="Uncontrolled ($K=0.0$)",
+        color="#8B0000",  # dark red: Excel blue series
+        linewidth=1.8,
+    )
+    ax.plot(
+        t_controlled_plot,
+        v_controlled_plot,
+        label=f"Controlled ($K={K}$)",
+        color="#000000",  # black: Excel orange series
+        linewidth=1.8,
+    )
+    ax.set_title("Membrane Potential $v(t)$ Time Series", fontsize=13)
+    ax.set_xlabel("Time ($t$)", fontsize=11)
+    ax.set_ylabel("Membrane Potential ($v$)", fontsize=11)
+    apply_excel_axes_style(ax)
+    ax.legend(frameon=True, facecolor="#FFFFFF", fontsize=10)
+    fig.tight_layout()
     if save_path:
-        plt.savefig(save_path, dpi=300, bbox_inches="tight")
+        fig.savefig(save_path, dpi=300, bbox_inches="tight", facecolor="#FFFFFF")
     plt.show()
+    plt.close(fig)
+
+    # Chart 2: trajectories in phase space.
+    fig, ax = plt.subplots(figsize=(8, 6), dpi=300)
+    ax.plot(
+        v_free_phase,
+        w_free_phase,
+        label="Uncontrolled Limit Cycle",
+        color="#8B0000",  # dark red: Excel blue series
+        linewidth=1.8,
+    )
+    ax.plot(
+        v_controlled_phase,
+        w_controlled_phase,
+        label=f"Controlled Trajectory ($K={K}$)",
+        color="#000000",  # black: Excel orange series
+        linewidth=1.8,
+    )
+    ax.set_title("Phase Space Trajectories $(v, w)$", fontsize=13)
+    ax.set_xlabel("Membrane Potential ($v$)", fontsize=11)
+    ax.set_ylabel("Recovery Variable ($w$)", fontsize=11)
+    apply_excel_axes_style(ax)
+    ax.legend(frameon=True, facecolor="#FFFFFF", fontsize=10)
+    fig.tight_layout()
+    if phase_save_path:
+        fig.savefig(phase_save_path, dpi=300, bbox_inches="tight", facecolor="#FFFFFF")
+    plt.show()
+    plt.close(fig)
+
+
+def load_simulation_csv(csv_path: Path) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Load the supplied simulation results without rerunning the DDE solver.
+
+    The CSV must contain: time, v_uncontrolled, w_uncontrolled,
+    v_controlled, and w_controlled.
+    """
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"Simulation CSV not found: {csv_path}")
+
+    data = pd.read_csv(csv_path)
+    required = [
+        "time",
+        "v_uncontrolled",
+        "w_uncontrolled",
+        "v_controlled",
+        "w_controlled",
+    ]
+    missing = [column for column in required if column not in data.columns]
+    if missing:
+        raise ValueError(
+            "Simulation CSV is missing required column(s): " + ", ".join(missing)
+        )
+    if data.empty:
+        raise ValueError(f"Simulation CSV contains no rows: {csv_path}")
+
+    time = data["time"].to_numpy(dtype=float)
+    uncontrolled = data[["v_uncontrolled", "w_uncontrolled"]].to_numpy(dtype=float)
+    controlled = data[["v_controlled", "w_controlled"]].to_numpy(dtype=float)
+    if not (np.isfinite(time).all() and np.isfinite(uncontrolled).all() and np.isfinite(controlled).all()):
+        raise ValueError("Simulation CSV contains non-finite values.")
+    if len(time) < 2 or np.any(np.diff(time) <= 0):
+        raise ValueError("The 'time' column must contain at least two strictly increasing values.")
+
+    return time, uncontrolled, controlled
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Simulate Pyragas-controlled FHN dynamics or plot existing CSV results."
+    )
+    parser.add_argument(
+        "--from-csv",
+        type=Path,
+        default=None,
+        metavar="PATH",
+        help=(
+            "Plot the existing simulation CSV instead of rerunning the model. "
+            "Expected columns: time, v_uncontrolled, w_uncontrolled, "
+            "v_controlled, w_controlled."
+        ),
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path("."),
+        help="Directory for the generated PNG figures (default: current directory).",
+    )
+    parser.add_argument(
+        "--gain",
+        type=float,
+        default=0.65,
+        help="Feedback gain used for the controlled trajectory label and simulation (default: 0.65).",
+    )
+    parser.add_argument(
+        "--delay",
+        type=float,
+        default=2.0,
+        help="Feedback delay used for a fresh simulation (default: 2.0).",
+    )
+    args = parser.parse_args()
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+
+    if args.from_csv is not None:
+        time, y_free, y_controlled = load_simulation_csv(args.from_csv)
+        print(f"Loaded {len(time)} rows from: {args.from_csv}")
+    else:
+        # Preserve the original full-simulation pathway and its numerical settings.
+        t_start, t_end, dt = 0.0, 120.0, 0.02
+        initial_state = [1.0, 1.0]
+        system_free = PyragasControlledFHN(K=0.0, tau_delay=args.delay)
+        t_free, y_free = system_free.simulate(t_start, t_end, dt, initial_state)
+
+        system_controlled = PyragasControlledFHN(K=args.gain, tau_delay=args.delay)
+        time, y_controlled = system_controlled.simulate(
+            t_start, t_end, dt, initial_state
+        )
+        if not np.allclose(t_free, time):
+            raise RuntimeError("Free and controlled simulations returned different time grids.")
+        time = t_free
+
+    plot_comparative_analysis(
+        time,
+        y_free,
+        time,
+        y_controlled,
+        K=args.gain,
+        save_path=str(args.output_dir / "pyragas_time_series.png"),
+        phase_save_path=str(args.output_dir / "pyragas_phase_space.png"),
+    )
+    print(f"Saved: {args.output_dir / 'pyragas_time_series.png'}")
+    print(f"Saved: {args.output_dir / 'pyragas_phase_space.png'}")
 
 
 if __name__ == "__main__":
-    t_start, t_end, dt = 0.0, 120.0, 0.02
-    initial_state = [1.0, 1.0]
-    tau_d = 2.0
-    feedback_gain = 0.65
-
-    system_free = PyragasControlledFHN(K=0.0, tau_delay=tau_d)
-    t_free, y_free = system_free.simulate(t_start, t_end, dt, initial_state)
-
-    system_controlled = PyragasControlledFHN(K=feedback_gain, tau_delay=tau_d)
-    t_ctrl, y_ctrl = system_controlled.simulate(t_start, t_end, dt, initial_state)
-
-    plot_comparative_analysis(t_free, y_free, t_ctrl, y_ctrl, K=feedback_gain, save_path="pyragas_fhn_analysis.png")
+    main()

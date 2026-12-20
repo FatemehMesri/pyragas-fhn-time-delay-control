@@ -121,16 +121,43 @@ if __name__ == "__main__":
     df_band = analyzer.compute_hopf_band(K_vals)
     df_band.to_csv("hopf_band_data.csv", index=False)
 
-    plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
-    plt.figure(figsize=(8, 6), dpi=300)
-    plt.fill_between(df_band["K"], df_band["tau_1"], df_band["tau_2"], color="#1b9e77", alpha=0.15,
-                     label="Stable delay band")
-    plt.plot(df_band["K"], df_band["tau_1"], color="#1b9e77", linewidth=2.2, label=r"$\tau_1(K)$ (lower edge)")
-    plt.plot(df_band["K"], df_band["tau_2"], color="#d95f02", linewidth=2.2, label=r"$\tau_2(K)$ (upper edge)")
-    plt.title(r"Hopf boundaries in $(K, \tau)$ parameter space", fontsize=13, fontweight="bold")
-    plt.xlabel(r"Feedback gain $K$", fontsize=11)
-    plt.ylabel(r"Delay $\tau$", fontsize=11)
-    plt.legend(frameon=True, facecolor="white", fontsize=10)
-    plt.tight_layout()
-    plt.savefig("pyragas_hopf_bifurcation.png", dpi=300, bbox_inches="tight")
+    # Keep all computed values in the CSV; reduce plotted markers to match the simple Excel chart.
+    plot_band = df_band.iloc[::4].copy()
+
+    plt.style.use("default")
+    fig, ax = plt.subplots(figsize=(8, 6), dpi=300)
+    ax.fill_between(
+        plot_band["K"],
+        plot_band["tau_1"],
+        plot_band["tau_2"],
+        color="#4B0082",  # dark purple: stable-delay band
+        alpha=0.15,
+        label="Stable delay band",
+    )
+    ax.plot(
+        plot_band["K"],
+        plot_band["tau_1"],
+        color="#8B0000",  # dark red: lower Hopf boundary (Excel blue series)
+        linewidth=2.0,
+        label=r"$\tau_1(K)$ (lower edge)",
+    )
+    ax.plot(
+        plot_band["K"],
+        plot_band["tau_2"],
+        color="#000000",  # black: upper Hopf boundary (Excel orange series)
+        linewidth=2.0,
+        label=r"$\tau_2(K)$ (upper edge)",
+    )
+    ax.set_facecolor("#FFFFFF")
+    ax.grid(True, color="#D9D9D9", linewidth=0.8)
+    ax.tick_params(colors="#404040")
+    for spine in ax.spines.values():
+        spine.set_color("#BFBFBF")
+    ax.set_title(r"Hopf boundaries in $(K, \tau)$ parameter space", fontsize=13)
+    ax.set_xlabel(r"Feedback gain $K$", fontsize=11)
+    ax.set_ylabel(r"Delay $\tau$", fontsize=11)
+    ax.legend(frameon=True, facecolor="#FFFFFF", fontsize=10)
+    fig.tight_layout()
+    fig.savefig("pyragas_hopf_bifurcation.png", dpi=300, bbox_inches="tight", facecolor="#FFFFFF")
     plt.show()
+    plt.close(fig)
