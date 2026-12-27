@@ -1,0 +1,16 @@
+no control       tau=2 stabilised=0.000 final K median=0.000 max=0.000
+no control       tau=6 stabilised=0.000 final K median=0.000 max=0.000
+no control       tau=8 stabilised=0.000 final K median=0.000 max=0.000
+fixed K=0.65     tau=2 stabilised=0.000 final K median=0.650 max=0.650
+fixed K=0.65     tau=6 stabilised=0.035 final K median=0.650 max=0.650
+fixed K=0.65     tau=8 stabilised=0.000 final K median=0.650 max=0.650
+adaptive g=0.01  tau=2 stabilised=0.000 final K median=1.724 max=1.738
+adaptive g=0.01  tau=6 stabilised=1.000 final K median=0.869 max=0.905
+adaptive g=0.01  tau=8 stabilised=0.000 final K median=3.731 max=3.839
+adaptive g=0.1   tau=2 stabilised=1.000 final K median=2.617 max=2.618
+adaptive g=0.1   tau=6 stabilised=0.045 final K median=10.937 max=11.563
+adaptive g=0.1   tau=8 stabilised=0.000 final K median=10.026 max=10.179
+adaptive g=1     tau=2 stabilised=1.000 final K median=3.737 max=4.194
+adaptive g=1     tau=6 stabilised=0.015 final K median=27.863 max=28.764
+adaptive g=1     tau=8 stabilised=0.000 final K median=24.572 max=25.204
+step differences [np.float64(1.9716456625129553e-06), np.float64(1.171714357761644e-07), np.float64(7.1366017539986615e-09)] orders [np.float64(4.0727074833102215), np.float64(4.037239832520363)]
