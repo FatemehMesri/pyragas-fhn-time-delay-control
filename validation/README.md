@@ -53,7 +53,7 @@ Identical for `N = 20` and `N = 40` collocation nodes (to the 4 digits shown):
 | | period | v range after t = 40 | max abs. difference to DOP853 on [0, 120] |
 |---|---|---|---|
 | free (K = 0) | 39.48 | [−1.970, 1.852] | 5.2e-07 |
-| controlled (K = 0.65, tau = 2) | 49.58 | [−1.836, 1.613] | 4.4e-05 |
+| controlled (K = 0.65, tau = 2) | 49.58 | [−1.836, 1.613] | 5.0e-07 |
 
 **Step-size study of the repository RK4 class** (max error of `v` on [0, 40], `K = 0.65`, `tau = 2`):
 
@@ -68,8 +68,9 @@ The delayed state is read with cubic Hermite interpolation, giving about fourth-
 The jump between `dt = 0.16` and `0.08` is pre-asymptotic: `tau / dt = 12.5` is not an integer at
 `dt = 0.16`, so the derivative breakpoints fall inside steps. Prefer `tau` to be a multiple of `dt`.
 
-The committed CSV (check 1) was generated with the earlier linear interpolation (order 2,
-error 1.4e-05 at `dt = 0.02`) and has not been regenerated.
+The committed CSV (check 1) was regenerated with the Hermite version and is rounded to six
+decimals, so its difference from DOP853 is set by that rounding (below 1e-6). The `.xlsx` file
+still holds the earlier linear-interpolation values.
 
 **Long-time behaviour from (1, 1), K = 0.65** (DOP853, `t = 1500`):
 
