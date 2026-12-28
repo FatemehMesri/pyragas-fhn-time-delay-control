@@ -70,7 +70,7 @@ The jump between `dt = 0.16` and `0.08` is pre-asymptotic: `tau / dt = 12.5` is 
 
 The committed CSV (check 1) was regenerated with the Hermite version and is rounded to six
 decimals, so its difference from DOP853 is set by that rounding (below 1e-6). The `.xlsx` file
-still holds the earlier linear-interpolation values.
+holds the same values at full precision.
 
 **Long-time behaviour from (1, 1), K = 0.65** (DOP853, `t = 1500`):
 
