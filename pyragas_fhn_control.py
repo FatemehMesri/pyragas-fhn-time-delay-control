@@ -5,7 +5,6 @@ from typing import Tuple, Optional, List
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy.interpolate import interp1d
 
 
 class PyragasControlledFHN:
@@ -61,23 +60,24 @@ class PyragasControlledFHN:
         else:
             hist_t, hist_y = history_data
 
+        if self.tau_delay < dt:
+            raise ValueError("tau_delay must be at least one time step (dt).")
+        derivs = []  # right-hand side at each stored time, used by the interpolant
+
         def get_state(t: float) -> np.ndarray:
-            if t <= times[-1]:
-                all_t = np.concatenate([hist_t, times])
-                all_y = np.vstack([hist_y, states])
-
-                sort_idx = np.argsort(all_t)
-                t_sorted = all_t[sort_idx]
-                y_sorted = all_y[sort_idx]
-
-                _, unique_idx = np.unique(t_sorted, return_index=True)
-                t_sorted = t_sorted[unique_idx]
-                y_sorted = y_sorted[unique_idx]
-
-                f_v = interp1d(t_sorted, y_sorted[:, 0], kind="linear", fill_value="extrapolate")
-                f_w = interp1d(t_sorted, y_sorted[:, 1], kind="linear", fill_value="extrapolate")
-                return np.array([f_v(t), f_w(t)])
-            return states[-1]
+            """Delayed state: given history for t <= t_start, cubic Hermite afterwards."""
+            if t <= t_start:
+                return np.array([np.interp(t, hist_t, hist_y[:, 0]),
+                                 np.interp(t, hist_t, hist_y[:, 1])])
+            i = int((t - t_start) / dt + 1e-9)
+            if i >= len(times) - 1:
+                return states[-1]
+            h = times[i + 1] - times[i]
+            x = (t - times[i]) / h
+            return ((2 * x**3 - 3 * x**2 + 1) * states[i]
+                    + (x**3 - 2 * x**2 + x) * h * derivs[i]
+                    + (-2 * x**3 + 3 * x**2) * states[i + 1]
+                    + (x**3 - x**2) * h * derivs[i + 1])
 
         t = t_start
         while t < t_end:
@@ -87,6 +87,7 @@ class PyragasControlledFHN:
             v_del1 = get_state(t_curr - self.tau_delay)[0]
             k1_v, k1_w = self._derivatives(y_current[0], y_current[1], v_del1)
             k1 = np.array([k1_v, k1_w])
+            derivs.append(k1)
 
             y2 = y_current + 0.5 * dt * k1
             v_del2 = get_state((t_curr + 0.5 * dt) - self.tau_delay)[0]
